@@ -1,0 +1,14 @@
+FROM node:alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install --production
+
+COPY src ./src
+
+EXPOSE 3000
+
+CMD ["node", "--max-old-space-size=2048", "--expose-gc", "src/server.js"]
+

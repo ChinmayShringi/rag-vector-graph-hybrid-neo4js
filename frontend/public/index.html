@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF QA System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .upload-section {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background-color: #f8f9ff;
+        }
+
+        .upload-section.dragging {
+            background-color: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-label {
+            font-size: 1.1em;
+            color: #667eea;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 500;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .question-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .answer-section {
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .answer-section.visible {
+            display: block;
+        }
+
+        .answer-text {
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .sources {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .source-item {
+            background: white;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .status-message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .status-message.visible {
+            display: block;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .graph-facts {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .graph-fact-item {
+            background: #fff9e6;
+            padding: 8px 12px;
+            margin: 6px 0;
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: #856404;
+            border-left: 3px solid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PDF QA System</h1>
+
+        <div class="card">
+            <h2>Upload PDF Documents</h2>
+            <div class="upload-section" id="uploadSection">
+                <input type="file" id="fileInput" accept=".pdf" />
+                <label for="fileInput" class="upload-label">
+                    Click or drag PDF file here to upload
+                </label>
+                <div class="file-name" id="fileName"></div>
+            </div>
+            <div class="button-group">
+                <button id="uploadBtn" disabled>Upload & Process</button>
+            </div>
+            <div class="status-message" id="uploadStatus"></div>
+        </div>
+
+        <div class="card">
+            <h2>Ask a Question</h2>
+            <div class="question-section">
+                <input type="text" id="questionInput" placeholder="Enter your question about the uploaded PDFs..." />
+                <button id="askBtn">Ask</button>
+            </div>
+            
+            <div class="answer-section" id="answerSection">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Answer:</h3>
+                <div class="answer-text" id="answerText"></div>
+                
+                <div class="graph-facts" id="graphFacts" style="display: none;">
+                    <h4 style="color: #856404; margin-bottom: 10px;">Knowledge Graph Insights:</h4>
+                    <div id="graphFactsList"></div>
+                </div>
+                
+                <div class="sources" id="sources" style="display: none;">
+                    <h4 style="color: #666; margin-bottom: 10px;">Sources:</h4>
+                    <div id="sourcesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        const fileName = document.getElementById('fileName');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const questionInput = document.getElementById('questionInput');
+        const askBtn = document.getElementById('askBtn');
+        const answerSection = document.getElementById('answerSection');
+        const answerText = document.getElementById('answerText');
+        const sources = document.getElementById('sources');
+        const sourcesList = document.getElementById('sourcesList');
+        const graphFacts = document.getElementById('graphFacts');
+        const graphFactsList = document.getElementById('graphFactsList');
+
+        let selectedFile = null;
+
+        fileInput.addEventListener('change', (e) => {
+            handleFileSelect(e.target.files[0]);
+        });
+
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragging');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragging');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragging');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') {
+                handleFileSelect(file);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (file && file.type === 'application/pdf') {
+                selectedFile = file;
+                fileName.textContent = file.name;
+                uploadBtn.disabled = false;
+            }
+        }
+
+        uploadBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('pdf', selectedFile);
+
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = 'Processing<span class="loading"></span>';
+            showStatus('', 'success');
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showStatus(`Success! Processed ${result.details.chunks} chunks from ${result.details.filename}`, 'success');
+                    selectedFile = null;
+                    fileName.textContent = '';
+                } else {
+                    showStatus('Error: ' + (result.message || 'Upload failed'), 'error');
+                }
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            } finally {
+                uploadBtn.innerHTML = 'Upload & Process';
+                uploadBtn.disabled = true;
+            }
+        });
+
+        askBtn.addEventListener('click', async () => {
+            const question = questionInput.value.trim();
+            if (!question) return;
+
+            askBtn.disabled = true;
+            askBtn.innerHTML = 'Thinking<span class="loading"></span>';
+            answerSection.classList.remove('visible');
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ question })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    answerText.textContent = result.answer;
+                    answerSection.classList.add('visible');
+
+                    if (result.graph_facts && result.graph_facts.length > 0) {
+                        graphFactsList.innerHTML = result.graph_facts
+                            .map(fact => `<div class="graph-fact-item">${fact}</div>`)
+                            .join('');
+                        graphFacts.style.display = 'block';
+                    } else {
+                        graphFacts.style.display = 'none';
+                    }
+
+                    if (result.sources && result.sources.length > 0) {
+                        sourcesList.innerHTML = result.sources
+                            .map(source => `<div class="source-item">📄 ${source.pdf_name} (chunk ${source.chunk_index})</div>`)
+                            .join('');
+                        sources.style.display = 'block';
+                    } else {
+                        sources.style.display = 'none';
+                    }
+                } else {
+                    answerText.textContent = 'Error: ' + (result.message || 'Query failed');
+                    answerSection.classList.add('visible');
+                    sources.style.display = 'none';
+                    graphFacts.style.display = 'none';
+                }
+            } catch (error) {
+                answerText.textContent = 'Error: ' + error.message;
+                answerSection.classList.add('visible');
+                sources.style.display = 'none';
+                graphFacts.style.display = 'none';
+            } finally {
+                askBtn.disabled = false;
+                askBtn.textContent = 'Ask';
+            }
+        });
+
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                askBtn.click();
+            }
+        });
+
+        function showStatus(message, type) {
+            uploadStatus.textContent = message;
+            uploadStatus.className = 'status-message visible ' + type;
+        }
+    </script>
+</body>
+</html>
+
